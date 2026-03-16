@@ -1,0 +1,86 @@
+
+# Virtual Environment
+venv/
+env/
+ENV/
+venv.bak/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Model Files (LARGE - DO NOT PUSH)
+models/*.pt
+models/*.pth
+!models/.gitkeep
+
+# 🔴 ZIP FILES - ALWAYS IGNORE
+*.zip
+*.tar
+*.gz
+*.rar
+*.7z
+indian_id_validator_complete.zip
+*.zip.*
+
+# 🔴 EXTRACTED CONTENT FOLDERS - IGNORE
+content/
+temp_extract/
+temp_validator/
+extracted/
+unpacked/
+
+# Uploaded Files
+uploads/
+temp_*.jpg
+temp_*.png
+*.jpg
+*.jpeg
+*.png
+*.pdf
+
+# Results/Output
+results/
+extracted_data.json
+detections/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Environment Variables
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+
+# Notebooks (if any)
+.ipynb_checkpoints/
+*.ipynb
+
+# Test images (don't push personal data)
+test_images/
+sample_images/
+*.jpg
+!.gitkeep
+
+# API Keys/Credentials
+*.key
+*.pem
+*.crt

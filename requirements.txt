@@ -1,0 +1,20 @@
+
+# FastAPI
+fastapi==0.104.1
+uvicorn[standard]==0.27.1
+python-multipart==0.0.6
+
+# YOLO and Computer Vision
+ultralytics==8.3.0
+opencv-python==4.8.1.78
+
+# PaddleOCR (from Hugging Face validator)
+paddlepaddle==3.0.0
+paddleocr==2.8.1
+
+# Core dependencies
+numpy==1.24.3
+Pillow==10.1.0
+
+# Utilities
+python-dotenv==1.0.0
