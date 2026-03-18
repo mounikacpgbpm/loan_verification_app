@@ -16,6 +16,7 @@ __pycache__/
 models/*.pt
 models/*.pth
 !models/.gitkeep
+models/
 
 # 🔴 ZIP FILES - ALWAYS IGNORE
 *.zip

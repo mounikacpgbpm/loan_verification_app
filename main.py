@@ -1,3 +1,4 @@
+from parsers.bank_statement_parser import BankStatementParser
 
 """
 Complete Document Verification API with Database Storage
@@ -22,7 +23,7 @@ from sqlalchemy.orm import Session
 import uuid
 
 # Import database models and parsers
-from database.database import SessionLocal, Application, Customer, Document, IncomeDetail, ExistingLoan, Checklist, get_db
+from database.database import SessionLocal, Application, Customer, Document, IncomeDetail, ExistingLoan, Checklist, BankStatement, get_db
 from parsers.document_parsers import parse_document
 
 # ==================== CONFIGURATION ====================
@@ -244,6 +245,91 @@ async def create_application(
         "message": "Application created successfully"
     }
 
+# This should be in your main.py around line 248-278
+@app.post("/verify/bank-statement")
+async def verify_bank_statement(
+    application_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db)
+):
+    """
+    Upload and parse bank statement
+    Supports: CSV, PDF, JPG, PNG
+    """
+    # Validate file type
+    allowed_types = ['image/jpeg', 'image/png', 'application/pdf', 'text/csv']
+    if file.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail="File must be CSV, PDF, or image")
+    
+    # Check application exists
+    application = db.query(Application).filter(Application.id == application_id).first()
+    if not application:
+        raise HTTPException(status_code=404, detail="Application not found")
+    
+    try:
+        # Save file temporarily
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        file_ext = file.filename.split('.')[-1]
+        temp_path = os.path.join(UPLOAD_DIR, f"bank_{timestamp}.{file_ext}")
+        
+        with open(temp_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+        
+        # Parse bank statement
+        from parsers.bank_statement_parser import BankStatementParser
+        parser = BankStatementParser()
+        result = parser.parse_statement(temp_path)
+        
+        if not result.get('success'):
+            raise HTTPException(status_code=400, detail=result.get('error', 'Parsing failed'))
+        
+        # Store in database
+        bank_stmt = BankStatement(
+            application_id=application_id,
+            account_number=result.get('account_info', {}).get('account_number'),
+            ifsc_code=result.get('account_info', {}).get('ifsc'),
+            bank_name=result.get('account_info', {}).get('bank_name'),
+            avg_monthly_credits=result.get('metrics', {}).get('avg_monthly_credits'),
+            avg_salary=result.get('metrics', {}).get('avg_salary'),
+            current_balance=result.get('metrics', {}).get('current_balance'),
+            avg_balance=result.get('metrics', {}).get('avg_balance'),
+            bounce_count=result.get('metrics', {}).get('bounce_count'),
+            transaction_count=result.get('metrics', {}).get('transaction_count'),
+            fraud_flags=result.get('fraud_flags'),
+            extracted_data=result,
+            verified=True
+        )
+        db.add(bank_stmt)
+        
+        # Update checklist
+        checklist = db.query(Checklist).filter(
+            Checklist.application_id == application_id,
+            Checklist.document_name == "bank_statement"
+        ).first()
+        if checklist:
+            checklist.is_uploaded = True
+            checklist.is_verified = True
+        
+        db.commit()
+        
+        # Clean up
+        os.remove(temp_path)
+        
+        return {
+            "success": True,
+            "application_id": application_id,
+            "account_info": result.get('account_info'),
+            "metrics": result.get('metrics'),
+            "fraud_flags": result.get('fraud_flags'),
+            "summary": result.get('summary')
+        }
+        
+    except Exception as e:
+        if os.path.exists(temp_path):
+            os.remove(temp_path)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @app.post("/verify/{document_type}")
 async def verify_document(
     document_type: str,
@@ -391,6 +477,7 @@ async def get_application(application_id: int, db: Session = Depends(get_db)):
             } for item in checklist
         ]
     }
+
 
 @app.get("/health")
 async def health():

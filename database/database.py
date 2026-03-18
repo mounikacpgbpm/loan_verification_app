@@ -94,3 +94,24 @@ def get_db():
         yield db
     finally:
         db.close()
+
+# Add this class to database.py
+class BankStatement(Base):
+    __tablename__ = "bank_statements"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    application_id = Column(Integer, ForeignKey("applications.id"))
+    account_number = Column(String(20))
+    ifsc_code = Column(String(20))
+    bank_name = Column(String(50))
+    avg_monthly_credits = Column(Float)
+    avg_salary = Column(Float)
+    current_balance = Column(Float)
+    avg_balance = Column(Float)
+    bounce_count = Column(Integer)
+    transaction_count = Column(Integer)
+    fraud_flags = Column(JSON)
+    extracted_data = Column(JSON)
+    statement_month = Column(DateTime)
+    verified = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=datetime.now)        
